@@ -273,8 +273,11 @@ def add_sample(pid: str, emotion: str, upload: Path, text: str | None = None) ->
     sdir.mkdir(parents=True, exist_ok=True)
     wav = sdir / f"{emotion}.wav"
     # mono 24 kHz, trim silence, normalise, cap 12 s (ref should stay short so ref+gen < 30 s)
+    # aformat before loudnorm: some ffmpeg builds crash negotiating silenceremove's
+    # variable output straight into loudnorm ("Assertion best_input >= 0 failed")
     af = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.2,"
           "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.2,areverse,"
+          "aformat=sample_fmts=fltp:sample_rates=24000:channel_layouts=mono,"
           "loudnorm=I=-20:TP=-2:LRA=11")
     ffmpeg.run(["-i", str(upload), "-vn", "-ac", "1", "-ar", "24000", "-af", af, "-t", "12", "-c:a", "pcm_s16le", str(wav)])
     dur = ffmpeg.probe_duration(wav)

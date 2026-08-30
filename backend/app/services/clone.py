@@ -421,8 +421,11 @@ def prepare_reference(upload: Path, profile_id: str) -> Path:
     pdir = PROFILES_DIR / profile_id
     pdir.mkdir(parents=True, exist_ok=True)
     out = pdir / "ref.wav"
+    # aformat before loudnorm: some ffmpeg builds crash negotiating silenceremove's
+    # variable output straight into loudnorm ("Assertion best_input >= 0 failed")
     af = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.2,"
           "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.2,areverse,"
+          "aformat=sample_fmts=fltp:sample_rates=22050:channel_layouts=mono,"
           "loudnorm=I=-20:TP=-2:LRA=11")
     ffmpeg.run(["-i", str(upload), "-vn", "-ac", "1", "-ar", "22050", "-af", af, "-t", str(REF_MAX_SECONDS),
                 "-c:a", "pcm_s16le", str(out)])
