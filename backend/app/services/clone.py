@@ -74,6 +74,8 @@ def status() -> dict[str, Any]:
         msg = "Đã có PyTorch nhưng thiếu seed-vc. Bấm cài đặt."
     elif device == "cuda":
         msg = f"Sẵn sàng · GPU {ti['device_name']}"
+    elif device == "mps":
+        msg = f"Sẵn sàng · GPU Apple ({ti.get('version')}) qua MPS"
     else:
         drv = nvidia_driver_cuda()
         hint = ""

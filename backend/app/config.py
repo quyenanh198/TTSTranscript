@@ -115,8 +115,8 @@ class Settings:
                 raise ValueError(f"{k} ngoài khoảng cho phép")
             if k == "default_format" and v not in ("mp3", "wav"):
                 raise ValueError("default_format phải là mp3 hoặc wav")
-            if k in ("asr_device", "vc_device") and v not in ("auto", "cuda", "cpu"):
-                raise ValueError(f"{k} phải là auto/cuda/cpu")
+            if k in ("asr_device", "vc_device") and v not in ("auto", "cuda", "cpu", "mps"):
+                raise ValueError(f"{k} phải là auto/cuda/cpu/mps")
             self._data[k] = v
         self.save()
         return dict(self._data)
