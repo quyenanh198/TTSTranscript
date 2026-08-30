@@ -141,6 +141,17 @@ def install(progress: Callable[[float, str], None] | None = None,
 _dtype_pinned = False
 
 
+def _resolve_dtype(torch_mod, device: str):
+    """Resolve the appropriate dtype for a device.
+
+    CUDA Ampere+ (sm 8+) can safely use fp16. MPS and CPU should use fp32 (fp16 on MPS
+    produces noise with the current F5 checkpoint).
+    """
+    if "cuda" in device and torch_mod.cuda.get_device_properties(device).major >= 8:
+        return torch_mod.float16
+    return torch_mod.float32
+
+
 def _pin_dtype(device: str) -> None:
     """f5_tts loads the DiT in float16 on any GPU with compute capability ≥ 7. On Turing (GTX 16xx /
     RTX 20xx, sm 7.5) that yields NaN → full-scale noise, and is ~4× slower than fp32 there.
@@ -153,7 +164,7 @@ def _pin_dtype(device: str) -> None:
         import torch
         from f5_tts.infer import utils_infer as U  # type: ignore
 
-        if "cuda" in device and torch.cuda.get_device_properties(device).major >= 8:
+        if _resolve_dtype(torch, device) == torch.float16:
             return
         orig = U.load_checkpoint
 
