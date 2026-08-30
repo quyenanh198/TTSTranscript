@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -60,7 +61,15 @@ def create_app() -> FastAPI:
     app = FastAPI(title="TTS Studio", version=APP_VERSION, lifespan=lifespan)
     _install_error_logging(app)
     # Loopback-only API: reject foreign Host headers (DNS-rebinding) and cross-origin browsers.
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+    # Desktop default trusts only loopback; the container/proxy deployment sets
+    # TTS_STUDIO_ALLOWED_HOSTS (comma-separated, "*" for any) since requests
+    # arrive with the service or public hostname.
+    allowed_hosts = [
+        h.strip()
+        for h in os.environ.get("TTS_STUDIO_ALLOWED_HOSTS", "127.0.0.1,localhost,testserver").split(",")
+        if h.strip()
+    ]
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
