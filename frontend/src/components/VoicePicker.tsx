@@ -104,11 +104,13 @@ export default function VoicePicker({ value, onChange, compact = false }: { valu
   const preview = useCallback(async (v: Voice) => {
     if (playing === v.id || loading === v.id) return stop()
     stop()
-    if (v.provider === 'clone') return
     const token = ++reqRef.current
     setLoading(v.id)
     try {
-      const { url } = await api.previewVoice(v.id)
+      // Clone voices: play the profile's stored reference sample directly.
+      const { url } = v.provider === 'clone'
+        ? { url: `/api/clone/profiles/${v.id.slice('clone:'.length)}/ref-audio` }
+        : await api.previewVoice(v.id)
       if (token !== reqRef.current) return // user clicked something else meanwhile
       const a = new Audio(url)
       audioRef.current = a

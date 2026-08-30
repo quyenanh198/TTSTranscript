@@ -8,6 +8,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -110,6 +111,26 @@ async def create_profile(
         raise HTTPException(422, str(exc)) from exc
     finally:
         dest.unlink(missing_ok=True)
+
+
+@router.get("/clone/profiles/{pid}/ref-audio")
+def ref_audio(pid: str) -> FileResponse:
+    """Serve a profile's reference/sample audio so the voice picker can preview clones."""
+    p = db.get_profile(pid)
+    if not p:
+        raise HTTPException(404, "Profile không tồn tại")
+    path: str | None = None
+    if p.get("engine") == "f5vi":
+        samples = f5.list_samples(pid)
+        by = {s["emotion"]: s for s in samples}
+        pick = by.get("neutral") or (samples[0] if samples else None)
+        if pick:
+            path = pick["wav"]
+    if not path:
+        path = p.get("ref_path")
+    if not path or not Path(path).is_file():
+        raise HTTPException(404, "Profile chưa có mẫu audio")
+    return FileResponse(path, media_type="audio/wav")
 
 
 @router.post("/clone/profiles/{pid}/samples")
