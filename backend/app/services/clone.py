@@ -33,10 +33,12 @@ def torch_info() -> dict[str, Any]:
     try:
         import torch  # type: ignore
 
-        return {"installed": True, "version": torch.__version__, "cuda": bool(torch.cuda.is_available()),
+        info = {"installed": True, "version": torch.__version__, "cuda": bool(torch.cuda.is_available()),
                 "device_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}
+        info["mps"] = bool(getattr(torch.backends, "mps", None) and torch.backends.mps.is_available())
+        return info
     except Exception:
-        return {"installed": False, "version": None, "cuda": False, "device_name": None}
+        return {"installed": False, "version": None, "cuda": False, "device_name": None, "mps": False}
 
 
 def seedvc_installed() -> bool:
@@ -53,7 +55,13 @@ def resolve_device(pref: str | None = None) -> str:
     ti = torch_info()
     if pref == "cpu":
         return "cpu"
-    return "cuda" if ti["cuda"] else "cpu"
+    if pref == "mps":
+        return "mps" if ti.get("mps") else "cpu"
+    if ti["cuda"]:
+        return "cuda"
+    if ti.get("mps"):
+        return "mps"
+    return "cpu"
 
 
 def status() -> dict[str, Any]:
